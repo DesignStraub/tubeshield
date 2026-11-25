@@ -29,6 +29,15 @@ html[data-tubeshield-ads] ad-slot-renderer {
   display: none !important;
 }
 
+/* YouTubes Werbeblocker-Warnung ("Videoplayer wird nach 3 Videos blockiert") */
+html[data-tubeshield-ads] ytd-enforcement-message-view-model,
+html[data-tubeshield-ads] tp-yt-paper-dialog:has(ytd-enforcement-message-view-model) {
+  display: none !important;
+}
+html[data-tubeshield-ads]:has(tp-yt-paper-dialog ytd-enforcement-message-view-model) tp-yt-iron-overlay-backdrop {
+  display: none !important;
+}
+
 /* Abdunklung hinter einem offenen Premium-Dialog entfernen */
 html[data-tubeshield-ads]:has(tp-yt-paper-dialog:not([aria-hidden="true"]) :is(yt-upsell-dialog-renderer, yt-mealbar-promo-renderer)) tp-yt-iron-overlay-backdrop {
   display: none !important;

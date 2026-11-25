@@ -2,7 +2,8 @@
  * TubeShield – YouTube page script (runs in the page's own JavaScript world).
  *
  * YouTube tells its player where ads go via fields in the player response
- * (adPlacements, playerAds, adSlots). This script removes those fields before
+ * (adPlacements, playerAds, adSlots). This script removes those fields – and
+ * YouTube's ad-blocker warning – before
  * the player reads them, so ads are not loaded at all – there is nothing to
  * skip and no black wait. It covers the three ways the data arrives:
  *   - window.ytInitialPlayerResponse (first page load),
@@ -22,7 +23,16 @@
   window.__tubeShieldPage = true;
 
   const AD_KEYS = ['adPlacements', 'playerAds', 'adSlots'];
+  // YouTube's ad-blocker warning ("Video player will be blocked after
+  // 3 videos") also arrives inside the player data.
+  const WARNING_PATHS = [
+    ['auxiliaryUi', 'messageRenderers', 'enforcementMessageViewModel'],
+    ['auxiliaryUi', 'messageRenderers', 'bkaEnforcementMessageViewModel']
+  ];
   let pruned = 0;
+
+  // Some ad-blocker checks look at this value set by Google's ad script.
+  try { if (window.google_ad_status === undefined) window.google_ad_status = 1; } catch (_) {}
 
   function enabled() {
     const root = document.documentElement;
@@ -34,6 +44,15 @@
     for (const key of AD_KEYS) {
       if (Object.prototype.hasOwnProperty.call(obj, key)) {
         delete obj[key];
+        hit = true;
+      }
+    }
+    for (const path of WARNING_PATHS) {
+      let parent = obj;
+      for (let i = 0; i < path.length - 1 && parent; i++) parent = parent[path[i]];
+      const last = path[path.length - 1];
+      if (parent && typeof parent === 'object' && Object.prototype.hasOwnProperty.call(parent, last)) {
+        delete parent[last];
         hit = true;
       }
     }
@@ -79,7 +98,8 @@
   JSON.parse = function parse(text, reviver) {
     const result = origParse.call(this, text, reviver);
     if (typeof text === 'string' && text.length > 200 &&
-        (text.includes('"adPlacements"') || text.includes('"playerAds"') || text.includes('"adSlots"'))) {
+        (text.includes('"adPlacements"') || text.includes('"playerAds"') || text.includes('"adSlots"') ||
+         text.includes('EnforcementMessageViewModel"') || text.includes('"enforcementMessageViewModel"'))) {
       return safePrune(result);
     }
     return result;

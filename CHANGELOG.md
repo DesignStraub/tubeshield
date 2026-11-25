@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.1 – 2026-11-25
+- YouTube: the ad-blocker warning ("Video player will be blocked after 3 videos") is removed from the player data, the dialog is hidden if it still appears, and the video keeps playing. TubeShield never clicks "Allow YouTube ads".
+
 ## 1.5.0 – 2026-11-21
 - **YouTube ads are removed before they load.** A new page script (`content/page.js`) strips the ad fields (`adPlacements`, `playerAds`, `adSlots`) from YouTube's player data, so the player never schedules the ad – no black wait, nothing to skip. Muting and skipping remain as a fallback for ads stitched into the video stream.
 

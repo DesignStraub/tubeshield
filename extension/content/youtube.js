@@ -320,6 +320,25 @@
     }
   }
 
+  // ---------- 3b. Werbeblocker-Warnung ----------
+  // Der Dialog wird per CSS versteckt (nie "Anzeigen erlauben" klicken).
+  // YouTube pausiert dabei das Video – das hier setzt es fort.
+  let lastWarningResume = 0;
+  function handleAdblockWarning() {
+    if (!settings.adblock) return;
+    const warning = document.querySelector('ytd-enforcement-message-view-model');
+    if (!warning) return;
+    const dialog = warning.closest('tp-yt-paper-dialog');
+    if (dialog && dialog.getAttribute('aria-hidden') === 'true') return;
+    if (Date.now() - lastUserInput < 1500 || Date.now() - lastWarningResume < 1000) return;
+    const video = getVideo();
+    // Nur fortsetzen, wenn die Pause nicht vom Nutzer kam.
+    if (video && video.paused && !video.ended && pausedWithoutUser) {
+      lastWarningResume = Date.now();
+      video.play().catch(() => {});
+    }
+  }
+
   // ---------- 4./5. Shorts ----------
   // Ausblenden passiert per CSS (youtube.css). Hier nur, was CSS nicht kann:
   //  - direkte Shorts-Links (/shorts/<id>) als normales Video öffnen,
@@ -342,6 +361,7 @@
     try { handleVideoAds(); } catch (_) {}
     try { handleAutoPause(); } catch (_) {}
     try { handlePromos(); } catch (_) {}
+    try { handleAdblockWarning(); } catch (_) {}
     try { redirectShorts(); } catch (_) {}
     try { markShortsChips(); } catch (_) {}
   }, 250);
