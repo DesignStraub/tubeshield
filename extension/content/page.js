@@ -22,6 +22,14 @@
   if (window.__tubeShieldPage) return;
   window.__tubeShieldPage = true;
 
+  // Switched off in 1.5.2: YouTube detects the missing ad data, shows an
+  // ad-blocker warning and blocks playback after three videos. Until there is
+  // a way that YouTube does not notice, youtube.js handles ads only by
+  // muting, speeding up and skipping them. The file stays in the manifest so
+  // that Safari does not ask for permission again when this is re-enabled.
+  const PRUNE = false;
+  if (!PRUNE) return;
+
   const AD_KEYS = ['adPlacements', 'playerAds', 'adSlots'];
   // YouTube's ad-blocker warning ("Video player will be blocked after
   // 3 videos") also arrives inside the player data.
@@ -31,8 +39,6 @@
   ];
   let pruned = 0;
 
-  // Some ad-blocker checks look at this value set by Google's ad script.
-  try { if (window.google_ad_status === undefined) window.google_ad_status = 1; } catch (_) {}
 
   function enabled() {
     const root = document.documentElement;

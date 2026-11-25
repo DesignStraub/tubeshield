@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.2 – 2026-11-25
+- YouTube: removing ad data from the player response (1.5.0) and the ad-blocker warning (1.5.1) is switched off again. YouTube detected it, warned and then blocked playback ("Something went wrong"). Ads are handled by muting, speeding up and skipping again; the hidden-warning CSS stays.
+
 ## 1.5.1 – 2026-11-25
 - YouTube: the ad-blocker warning ("Video player will be blocked after 3 videos") is removed from the player data, the dialog is hidden if it still appears, and the video keeps playing. TubeShield never clicks "Allow YouTube ads".
 
