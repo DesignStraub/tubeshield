@@ -1,7 +1,7 @@
 # Changelog
 
 ## 1.6.1 – 2026-11-25
-- TubeShield no longer blocks any request made by YouTube pages (allow rule for `youtube.com` / `youtube-nocookie.com`). YouTube checks whether its ad requests go through and blocks playback otherwise; uBlock Origin Lite handles these requests without being detected.
+- Fix (by @hzllfeu, #1): YouTube videos could sit for ~30 seconds before starting, and YouTube's ad-blocker detection could block playback. The network rules for Google ad hosts (`doubleclick.net`, `googlesyndication.com`, `imasdk.googleapis.com`, …) now skip requests that come from youtube.com itself, because YouTube's player waits when those fail. On all other sites the rules work as before.
 
 ## 1.6.0 – 2026-11-25
 - **YouTube video ads are now optional.** New switch *Skip YouTube ads* (off by default). YouTube's ad-blocker detection keeps changing; the recommended setup is [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) for YouTube video ads and TubeShield for everything else (auto-pause, Shorts, home feed, ad networks on all sites).
