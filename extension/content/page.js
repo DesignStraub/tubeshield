@@ -19,9 +19,6 @@
 (() => {
   'use strict';
 
-  if (window.__tubeShieldPage) return;
-  window.__tubeShieldPage = true;
-
   // Switched off in 1.5.2: YouTube detects the missing ad data, shows an
   // ad-blocker warning and blocks playback after three videos. Until there is
   // a way that YouTube does not notice, youtube.js handles ads only by
@@ -29,6 +26,9 @@
   // that Safari does not ask for permission again when this is re-enabled.
   const PRUNE = false;
   if (!PRUNE) return;
+
+  if (window.__tubeShieldPage) return;
+  window.__tubeShieldPage = true;
 
   const AD_KEYS = ['adPlacements', 'playerAds', 'adSlots'];
   // YouTube's ad-blocker warning ("Video player will be blocked after
