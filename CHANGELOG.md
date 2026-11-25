@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0 – 2026-11-25
+- **YouTube video ads are now optional.** New switch *Skip YouTube ads* (off by default). YouTube's ad-blocker detection keeps changing; the recommended setup is [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) for YouTube video ads and TubeShield for everything else (auto-pause, Shorts, home feed, ad networks on all sites).
+- When the switch is off, TubeShield does not touch YouTube's player during ads at all.
+- The custom rules no longer block YouTube's own ad addresses (`youtube.com/pagead/`, `/api/stats/ads`, `/get_midroll_info`) – blocking them triggered YouTube's detection.
+- Banner and feed ads on YouTube are still hidden with *Block ads*.
+
 ## 1.5.2 – 2026-11-25
 - YouTube: removing ad data from the player response (1.5.0) and the ad-blocker warning (1.5.1) is switched off again. YouTube detected it, warned and then blocked playback ("Something went wrong"). Ads are handled by muting, speeding up and skipping again; the hidden-warning CSS stays.
 

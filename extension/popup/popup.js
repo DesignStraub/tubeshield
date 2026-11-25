@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const DEFAULTS = { adblock: true, autoUpdate: true, noAutoPause: true, hideHomeFeed: false, hideShorts: false };
+  const DEFAULTS = { adblock: true, autoUpdate: true, ytAds: false, noAutoPause: true, hideHomeFeed: false, hideShorts: false };
   const usePromises = !!globalThis.browser;
   const ext = globalThis.browser || globalThis.chrome;
   const status = document.getElementById('status');

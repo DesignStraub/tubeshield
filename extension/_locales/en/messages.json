@@ -12,7 +12,7 @@
     "message": "Block ads"
   },
   "adblockHint": {
-    "message": "Ad networks, trackers & YouTube ads"
+    "message": "Ad networks, trackers & ad banners (also on YouTube)"
   },
   "noAutoPauseLabel": {
     "message": "Prevent auto-pause"
@@ -95,5 +95,11 @@
         "content": "$1"
       }
     }
+  },
+  "ytAdsLabel": {
+    "message": "Skip YouTube ads"
+  },
+  "ytAdsHint": {
+    "message": "Leave off if uBlock Origin Lite handles YouTube"
   }
 }

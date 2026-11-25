@@ -12,7 +12,7 @@
     "message": "Werbung blockieren"
   },
   "adblockHint": {
-    "message": "Werbe-Netzwerke, Tracker & YouTube-Werbung"
+    "message": "Werbe-Netzwerke, Tracker & Werbebanner (auch auf YouTube)"
   },
   "noAutoPauseLabel": {
     "message": "Auto-Pause verhindern"
@@ -95,5 +95,11 @@
         "content": "$1"
       }
     }
+  },
+  "ytAdsLabel": {
+    "message": "YouTube-Werbung überspringen"
+  },
+  "ytAdsHint": {
+    "message": "Aus lassen, wenn uBlock Origin Lite YouTube übernimmt"
   }
 }

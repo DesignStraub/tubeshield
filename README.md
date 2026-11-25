@@ -25,13 +25,13 @@
 | Area | What happens |
 |---|---|
 | **All websites** | About 93,000 network rules block ad and tracking servers before anything is loaded. The lists update themselves daily. |
-| **YouTube: video ads** | "Skip" is clicked automatically. Otherwise the ad is muted and skipped, or played through at 16× speed. The picture, controls and yellow ad bars stay invisible meanwhile. Sound and speed are restored afterwards. |
+| **YouTube: video ads** *(optional, off by default)* | YouTube fights ad blockers hard and changes its detection often. **Recommended:** use [uBlock Origin Lite](https://github.com/uBlockOrigin/uBOL-home) (free, open source, also for Safari) for YouTube video ads and let TubeShield do the rest. If you turn on *Skip YouTube ads*: "Skip" is clicked automatically. Otherwise the ad is muted and skipped, or played through at 16× speed. The picture, controls and yellow ad bars stay invisible meanwhile. Sound and speed are restored afterwards. |
 | **YouTube: banners & feed** | Ad tiles on the home page, next to the video, in Shorts and in search are hidden. |
 | **YouTube: Premium upsells** | Premium upsell dialogs and banners are hidden and closed via their own "No thanks" button – never via the buy button. |
 | **YouTube: auto-pause** | The "Video paused. Continue watching?" dialog (and "Are you still there?" on YouTube Music) is confirmed automatically and the video keeps playing. |
 | **YouTube: home page without recommendations** *(optional)* | The home page shows no feed – only search and the sidebar. You search for what you want instead of drifting through recommendations. |
 | **YouTube: hide Shorts** *(optional)* | Shorts disappear from the home page, search (including the filter chip), the sidebar, channel pages and subscriptions. Direct Shorts links open as a regular video. |
-| **Popup** | Five switches: *block ads*, *update filter lists automatically*, *prevent auto-pause* (all on) as well as *home page without recommendations* and *hide Shorts* (both off by default). The bottom line shows whether TubeShield is active on the current tab. The popup is available in English and German. |
+| **Popup** | Six switches: *block ads*, *update filter lists automatically*, *prevent auto-pause* (all on) as well as *skip YouTube ads*, *home page without recommendations* and *hide Shorts* (off by default). The bottom line shows whether TubeShield is active on the current tab. The popup is available in English and German. |
 
 **Safety net for the auto-pause block:** TubeShield only steps in if the video was paused *without* a click or key press from you. Other confirmation dialogs (e.g. "Remove from playlist?") are never confirmed automatically.
 
@@ -137,7 +137,7 @@ extension/
 ├── background.js          daily filter list update
 ├── rules/custom.json      custom rules (from tools/custom-rules.txt)
 ├── rules/filters.json     ~93,000 rules from EasyList & co.
-├── content/page.js        YouTube: removes ad data from the player response
+├── content/page.js        YouTube page script (ad-data removal, currently switched off)
 ├── content/youtube.js     YouTube: ad fallback, auto-pause, Premium dialogs, Shorts links
 ├── content/youtube.css    YouTube: hidden ad elements, home feed, Shorts
 └── popup/                 popup with the switches
@@ -145,7 +145,7 @@ extension/
 
 **Network blocking** – Safari evaluates the rules itself (`declarativeNetRequest`). Only simple, robust domain rules are used (`||domain^`, optionally with `$third-party` or resource types). Complex rules, path patterns and `$domain=` rules are deliberately skipped because they are the most likely to break pages. Top-level pages are never blocked, only embedded content. The rules are split into two rule sets: should Safari ever reject the big list, the basic protection from `custom.json` stays active.
 
-**YouTube ads** – First, `content/page.js` runs in the page itself and removes the ad fields (`adPlacements`, `playerAds`, `adSlots`) from YouTube's player data before the player reads them, so most ads are never loaded. As a fallback, every 250 ms the script checks whether the player has the `ad-showing` class. Then it:
+**YouTube ads** (only with *Skip YouTube ads*) – Every 250 ms the script checks whether the player has the `ad-showing` class. Then it:
 1. clicks skip buttons,
 2. mutes and switches to 16× speed,
 3. jumps to the end of separately loaded ads (≤ 3 minutes). Ads that YouTube embeds directly into the video stream are **not** skipped this way – otherwise the actual video would be skipped.

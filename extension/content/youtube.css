@@ -30,11 +30,11 @@ html[data-tubeshield-ads] ad-slot-renderer {
 }
 
 /* YouTubes Werbeblocker-Warnung ("Videoplayer wird nach 3 Videos blockiert") */
-html[data-tubeshield-ads] ytd-enforcement-message-view-model,
-html[data-tubeshield-ads] tp-yt-paper-dialog:has(ytd-enforcement-message-view-model) {
+html[data-tubeshield-ytads] ytd-enforcement-message-view-model,
+html[data-tubeshield-ytads] tp-yt-paper-dialog:has(ytd-enforcement-message-view-model) {
   display: none !important;
 }
-html[data-tubeshield-ads]:has(tp-yt-paper-dialog ytd-enforcement-message-view-model) tp-yt-iron-overlay-backdrop {
+html[data-tubeshield-ytads]:has(tp-yt-paper-dialog ytd-enforcement-message-view-model) tp-yt-iron-overlay-backdrop {
   display: none !important;
 }
 
@@ -45,12 +45,12 @@ html[data-tubeshield-ads]:has(tp-yt-paper-dialog:not([aria-hidden="true"]) :is(y
 
 /* Während eine Werbung läuft, den Spot unsichtbar machen
    (er läuft stumm im Hintergrund durch bzw. wird übersprungen). */
-html[data-tubeshield-ads] #movie_player.ad-showing .html5-video-container,
-html[data-tubeshield-ads] #movie_player.ad-showing .video-ads,
-html[data-tubeshield-ads] #movie_player.ad-showing .ytp-chrome-bottom,
-html[data-tubeshield-ads] #movie_player.ad-showing .ytp-chrome-top,
-html[data-tubeshield-ads] #movie_player.ad-showing .ytp-gradient-bottom,
-html[data-tubeshield-ads] #movie_player.ad-showing .ytp-gradient-top {
+html[data-tubeshield-ytads] #movie_player.ad-showing .html5-video-container,
+html[data-tubeshield-ytads] #movie_player.ad-showing .video-ads,
+html[data-tubeshield-ytads] #movie_player.ad-showing .ytp-chrome-bottom,
+html[data-tubeshield-ytads] #movie_player.ad-showing .ytp-chrome-top,
+html[data-tubeshield-ytads] #movie_player.ad-showing .ytp-gradient-bottom,
+html[data-tubeshield-ytads] #movie_player.ad-showing .ytp-gradient-top {
   opacity: 0 !important;
   transition: none !important;
 }
@@ -59,7 +59,7 @@ html[data-tubeshield-ads] #movie_player.ad-showing .ytp-gradient-top {
 .tubeshield-ad-overlay {
   display: none;
 }
-html[data-tubeshield-ads] #movie_player:is(.ad-showing, .ad-interrupting) > .tubeshield-ad-overlay {
+html[data-tubeshield-ytads] #movie_player:is(.ad-showing, .ad-interrupting) > .tubeshield-ad-overlay {
   position: absolute;
   inset: 0;
   z-index: 70;
@@ -81,8 +81,8 @@ html[data-tubeshield-ads] #movie_player:is(.ad-showing, .ad-interrupting) > .tub
 
 /* Gelbe Werbe-Leisten: dünner Werbe-Fortschrittsbalken und die gelben
    Markierungen für Werbepausen in der normalen Zeitleiste. */
-html[data-tubeshield-ads] .ytp-ad-persistent-progress-bar-container,
-html[data-tubeshield-ads] .ytp-ad-progress-list {
+html[data-tubeshield-ytads] .ytp-ad-persistent-progress-bar-container,
+html[data-tubeshield-ytads] .ytp-ad-progress-list {
   display: none !important;
 }
 

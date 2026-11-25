@@ -1,10 +1,9 @@
 ! TubeShield – eigene Regeln (Adblock-Plus-Syntax, nur einfache Domain-Regeln)
 ! Werden beim Erzeugen von extension/rules/ads.json vor die Filterlisten gesetzt.
 
-! --- YouTube-Werbe-Endpunkte ---
-||youtube.com/pagead/
-||youtube.com/api/stats/ads
-||youtube.com/get_midroll_info
+! YouTube-Werbung übernimmt uBlock Origin Lite bzw. der Schalter
+! "YouTube-Werbung überspringen" – YouTube-Adressen hier nicht blockieren,
+! das löst YouTubes Werbeblocker-Erkennung aus.
 
 ! --- Große Werbenetzwerke (falls eine Liste sie mal nicht enthält) ---
 ||doubleclick.net^

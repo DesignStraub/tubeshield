@@ -1,6 +1,7 @@
 /*
  * TubeShield – YouTube content script
- *  1. Video-Werbung: Skip-Button klicken, sonst stumm + vorspulen bis zum Ende.
+ *  1. Video-Werbung (nur mit Schalter "YouTube-Werbung überspringen"):
+ *     Skip-Button klicken, sonst stumm + vorspulen bis zum Ende.
  *  2. Banner-/Feed-Werbung: per CSS (youtube.css) versteckt.
  *  3. Auto-Pause ("Video pausiert. Weiterschauen?"): Dialog automatisch
  *     bestätigen und Video weiterlaufen lassen – aber NUR, wenn die Pause
@@ -15,10 +16,11 @@
   if (window.__tubeShieldLoaded) return;
   window.__tubeShieldLoaded = true;
 
-  const DEFAULTS = { adblock: true, noAutoPause: true, hideHomeFeed: false, hideShorts: false };
+  const DEFAULTS = { adblock: true, ytAds: false, noAutoPause: true, hideHomeFeed: false, hideShorts: false };
   // Einstellung -> Attribut am <html>, an dem die CSS-Regeln hängen.
   const ROOT_FLAGS = {
     adblock: 'data-tubeshield-ads',
+    ytAds: 'data-tubeshield-ytads',
     hideHomeFeed: 'data-tubeshield-nohome',
     hideShorts: 'data-tubeshield-noshorts'
   };
@@ -173,7 +175,9 @@
     const adShowing =
       player.classList.contains('ad-showing') || player.classList.contains('ad-interrupting');
 
-    if (adShowing && settings.adblock) {
+    // Nur mit Schalter "YouTube-Werbung überspringen" – sonst übernimmt das
+    // z. B. uBlock Origin Lite, und TubeShield hält sich raus.
+    if (adShowing && settings.adblock && settings.ytAds) {
       for (const btn of player.querySelectorAll(SKIP_SELECTORS)) {
         try { btn.click(); } catch (_) {}
       }
@@ -325,7 +329,7 @@
   // YouTube pausiert dabei das Video – das hier setzt es fort.
   let lastWarningResume = 0;
   function handleAdblockWarning() {
-    if (!settings.adblock) return;
+    if (!settings.adblock || !settings.ytAds) return;
     const warning = document.querySelector('ytd-enforcement-message-view-model');
     if (!warning) return;
     const dialog = warning.closest('tp-yt-paper-dialog');
