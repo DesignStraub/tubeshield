@@ -1,7 +1,9 @@
 /*
  * TubeShield – YouTube content script
- *  1. Video-Werbung (nur mit Schalter "YouTube-Werbung überspringen"):
- *     Skip-Button klicken, sonst stumm + vorspulen bis zum Ende.
+ *  1. Video-Werbung (Schalter "YouTube-Werbung blockieren"): page.js nimmt
+ *     die Werbung schon aus den Player-Daten. Rutscht doch eine durch
+ *     (z. B. fest im Video), wird sie still übersprungen: Skip-Button,
+ *     sonst stumm + vorspulen.
  *  2. Banner-/Feed-Werbung: per CSS (youtube.css) versteckt.
  *  3. Auto-Pause ("Video pausiert. Weiterschauen?"): Dialog automatisch
  *     bestätigen und Video weiterlaufen lassen – aber NUR, wenn die Pause
@@ -16,7 +18,7 @@
   if (window.__tubeShieldLoaded) return;
   window.__tubeShieldLoaded = true;
 
-  const DEFAULTS = { adblock: true, ytAds: false, noAutoPause: true, hideHomeFeed: false, hideShorts: false };
+  const DEFAULTS = { adblock: true, ytAds: true, noAutoPause: true, hideHomeFeed: false, hideShorts: false };
   // Einstellung -> Attribut am <html>, an dem die CSS-Regeln hängen.
   const ROOT_FLAGS = {
     adblock: 'data-tubeshield-ads',
@@ -41,9 +43,15 @@
         if (settings[key]) root.setAttribute(attr, '');
         else root.removeAttribute(attr);
       }
-      // Für page.js: Werbedaten nur entfernen, solange Ad-Blocking an ist.
-      if (settings.adblock) root.removeAttribute('data-tubeshield-ads-off');
+      // Für page.js: Werbedaten nur entfernen, solange beide Schalter an sind.
+      // localStorage liest page.js schon beim Seitenstart (vor YouTube).
+      const ytOn = settings.adblock && settings.ytAds;
+      if (ytOn) root.removeAttribute('data-tubeshield-ads-off');
       else root.setAttribute('data-tubeshield-ads-off', '');
+      try {
+        if (ytOn) localStorage.removeItem('tubeshield-yt-off');
+        else localStorage.setItem('tubeshield-yt-off', '1');
+      } catch (_) {}
     }
     redirectShorts();
   }
@@ -119,42 +127,6 @@
   const MAX_AD_SEEK_DURATION = 180; // Sekunden
   let adState = null; // { saved: Map<video,{muted,rate}>, start, maxRate, seeked } solange eine Werbung läuft
 
-  function msg(key, subs) {
-    try { return (ext && ext.i18n && ext.i18n.getMessage(key, subs)) || ''; } catch (_) { return ''; }
-  }
-
-  // Hinweis statt schwarzem Bild, solange eine Werbung läuft. Die zweite
-  // Zeile zeigt Restzeit und tatsächliche Geschwindigkeit – so sieht man,
-  // ob YouTube das Vorspulen gerade zulässt.
-  function adOverlay(player) {
-    let el = player.querySelector(':scope > .tubeshield-ad-overlay');
-    if (!el) {
-      el = document.createElement('div');
-      el.className = 'tubeshield-ad-overlay';
-      const title = document.createElement('div');
-      title.className = 'tubeshield-ad-title';
-      title.textContent = msg('adOverlayTitle') || 'Skipping ad …';
-      const detail = document.createElement('div');
-      detail.className = 'tubeshield-ad-detail';
-      el.append(title, detail);
-      player.appendChild(el);
-    }
-    return el;
-  }
-
-  function updateOverlay(player, video) {
-    const detail = adOverlay(player).querySelector('.tubeshield-ad-detail');
-    const rate = video.playbackRate || 1;
-    const d = video.duration;
-    let text = '';
-    if (Number.isFinite(d) && d > 0 && d <= MAX_AD_SEEK_DURATION) {
-      const left = Math.max(0, Math.ceil((d - video.currentTime) / rate));
-      text = msg('adOverlayRemaining', [String(left)]) || left + ' s';
-    }
-    const speed = Math.round(rate) + '×';
-    detail.textContent = text ? text + ' · ' + speed : speed;
-  }
-
   // YouTube spielt Werbung teils im Haupt-Video, teils in einem eigenen
   // <video>-Element ab. Deshalb werden während einer Werbung ALLE Videos im
   // Player behandelt und ihr Zustand pro Element gemerkt.
@@ -175,8 +147,8 @@
     const adShowing =
       player.classList.contains('ad-showing') || player.classList.contains('ad-interrupting');
 
-    // Nur mit Schalter "YouTube-Werbung überspringen" – sonst übernimmt das
-    // z. B. uBlock Origin Lite, und TubeShield hält sich raus.
+    // Nur mit Schalter "YouTube-Werbung blockieren" – sonst hält sich
+    // TubeShield raus (z. B. wenn uBlock Origin Lite das übernimmt).
     if (adShowing && settings.adblock && settings.ytAds) {
       for (const btn of player.querySelectorAll(SKIP_SELECTORS)) {
         try { btn.click(); } catch (_) {}
@@ -202,8 +174,6 @@
         // Ein pausiertes Haupt-Video neben einem Werbe-Video nicht starten.
         if (v.paused && (videos.length === 1 || isShortAd(v))) v.play().catch(() => {});
       }
-      const shown = videos.find((v) => isShortAd(v) && !v.paused) || videos.find((v) => !v.paused) || videos[0];
-      updateOverlay(player, shown);
     } else if (adState) {
       console.info('[TubeShield] Werbung vorbei', {
         seconds: Math.round((Date.now() - adState.start) / 100) / 10,

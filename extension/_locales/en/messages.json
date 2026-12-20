@@ -84,22 +84,10 @@
   "filtersOff": {
     "message": "Only the built-in lists are used."
   },
-  "adOverlayTitle": {
-    "message": "Skipping ad …",
-    "description": "Shown in the YouTube player instead of an ad"
-  },
-  "adOverlayRemaining": {
-    "message": "$S$ s left",
-    "placeholders": {
-      "s": {
-        "content": "$1"
-      }
-    }
-  },
   "ytAdsLabel": {
-    "message": "Skip YouTube ads"
+    "message": "Block YouTube ads"
   },
   "ytAdsHint": {
-    "message": "Leave off if uBlock Origin Lite handles YouTube"
+    "message": "Removes video ads before they load"
   }
 }

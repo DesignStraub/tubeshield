@@ -2,91 +2,74 @@
  * TubeShield – YouTube page script (runs in the page's own JavaScript world).
  *
  * YouTube tells its player where ads go via fields in the player response
- * (adPlacements, playerAds, adSlots). This script removes those fields – and
- * YouTube's ad-blocker warning – before
- * the player reads them, so ads are not loaded at all – there is nothing to
- * skip and no black wait. It covers the three ways the data arrives:
- *   - window.ytInitialPlayerResponse (first page load),
- *   - JSON.parse (responses YouTube parses itself),
- *   - Response.json() (fetch of /youtubei/v1/player, /next, …).
+ * (adPlacements, playerAds, adSlots). This script takes those fields out
+ * before the player reads them, so the player never schedules an ad – there
+ * is nothing to skip and nothing to wait for. It follows the approach of
+ * uBlock Origin / uBlock Origin Lite:
  *
- * Ads that YouTube stitches directly into the video stream can't be removed
- * this way; youtube.js still mutes and speeds those up as a fallback.
+ *   - fetch and XHR responses of /youtubei/v1/player (and get_watch): the
+ *     raw text is rewritten ("adPlacements" -> "no_ads", …) before YouTube
+ *     parses it,
+ *   - window.ytInitialPlayerResponse and JSON.parse results (first page
+ *     load and data YouTube parses itself): the fields are deleted.
  *
- * The content script sets html[data-tubeshield-ads-off] when the user turns
- * ad blocking off – then this script changes nothing.
+ * Important for not being detected: TubeShield must NOT block YouTube's own
+ * requests to Google ad hosts (see YOUTUBE_EXEMPT in tools/update-filters.py).
+ * Blocked requests – not the missing ad data – triggered YouTube's
+ * "ad blockers are not allowed" wall in 1.5.0.
+ *
+ * Off when the user switches off "Block ads" or "Block YouTube ads": the
+ * content script then sets localStorage "tubeshield-yt-off" (read here
+ * synchronously, before YouTube's first script runs) and
+ * html[data-tubeshield-ads-off].
  */
 (() => {
   'use strict';
 
-  // Switched off in 1.5.2: YouTube detects the missing ad data, shows an
-  // ad-blocker warning and blocks playback after three videos. Until there is
-  // a way that YouTube does not notice, youtube.js handles ads only by
-  // muting, speeding up and skipping them. The file stays in the manifest so
-  // that Safari does not ask for permission again when this is re-enabled.
-  const PRUNE = false;
-  if (!PRUNE) return;
-
-  if (window.__tubeShieldPage) return;
-  window.__tubeShieldPage = true;
-
-  const AD_KEYS = ['adPlacements', 'playerAds', 'adSlots'];
-  // YouTube's ad-blocker warning ("Video player will be blocked after
-  // 3 videos") also arrives inside the player data.
-  const WARNING_PATHS = [
-    ['auxiliaryUi', 'messageRenderers', 'enforcementMessageViewModel'],
-    ['auxiliaryUi', 'messageRenderers', 'bkaEnforcementMessageViewModel']
-  ];
-  let pruned = 0;
-
-
-  function enabled() {
+  function off() {
+    try { if (localStorage.getItem('tubeshield-yt-off') === '1') return true; } catch (_) {}
     const root = document.documentElement;
-    return !(root && root.hasAttribute('data-tubeshield-ads-off'));
+    return !!(root && root.hasAttribute('data-tubeshield-ads-off'));
   }
 
+  const AD_KEYS = ['adPlacements', 'playerAds', 'adSlots'];
+  const AD_KEY_TEXT = /"(adPlacements|playerAds|adSlots)"/g;
+  const PLAYER_URL = /\/youtubei\/v1\/(player|get_watch)(\?|$)|\/get_watch\?/;
+
+  // ---------- Objects (first load, JSON.parse) ----------
   function stripAds(obj) {
     let hit = false;
     for (const key of AD_KEYS) {
-      if (Object.prototype.hasOwnProperty.call(obj, key)) {
-        delete obj[key];
-        hit = true;
-      }
-    }
-    for (const path of WARNING_PATHS) {
-      let parent = obj;
-      for (let i = 0; i < path.length - 1 && parent; i++) parent = parent[path[i]];
-      const last = path[path.length - 1];
-      if (parent && typeof parent === 'object' && Object.prototype.hasOwnProperty.call(parent, last)) {
-        delete parent[last];
-        hit = true;
-      }
+      if (Object.prototype.hasOwnProperty.call(obj, key)) { delete obj[key]; hit = true; }
     }
     return hit;
   }
 
-  // Looks only at the top level, .playerResponse and short arrays of page
-  // parts (YouTube's navigation responses) – cheap enough for every parse.
+  // Top level, .playerResponse and short arrays of page parts.
   function prune(value, depth) {
     if (!value || typeof value !== 'object' || depth > 2) return value;
     if (Array.isArray(value)) {
       if (value.length <= 8) for (const item of value) prune(item, depth + 1);
       return value;
     }
-    let hit = stripAds(value);
-    if (value.playerResponse && typeof value.playerResponse === 'object') {
-      hit = stripAds(value.playerResponse) || hit;
-    }
-    if (hit) {
-      pruned++;
-      if (document.documentElement) document.documentElement.setAttribute('data-tubeshield-pruned', String(pruned));
-    }
+    stripAds(value);
+    if (value.playerResponse && typeof value.playerResponse === 'object') stripAds(value.playerResponse);
     return value;
   }
 
   function safePrune(value) {
-    if (!enabled()) return value;
+    if (off()) return value;
     try { return prune(value, 0); } catch (_) { return value; }
+  }
+
+  // ---------- Raw text (fetch / XHR of the player endpoint) ----------
+  function rewrite(text) {
+    if (off() || typeof text !== 'string' || text.indexOf('"ad') === -1) return text;
+    return text.replace(AD_KEY_TEXT, '"no_ads"');
+  }
+
+  function urlOf(input) {
+    try { return typeof input === 'string' ? input : (input && input.url) || String(input); } catch (_) { return ''; }
   }
 
   // 1. First page load: `var ytInitialPlayerResponse = {…}` in an inline script.
@@ -99,24 +82,59 @@
     });
   } catch (_) { /* already defined – the other hooks still apply */ }
 
-  // 2. JSON.parse
+  // 2. JSON.parse – only when the text contains ad fields.
   const origParse = JSON.parse;
-  JSON.parse = function parse(text, reviver) {
-    const result = origParse.call(this, text, reviver);
-    if (typeof text === 'string' && text.length > 200 &&
-        (text.includes('"adPlacements"') || text.includes('"playerAds"') || text.includes('"adSlots"') ||
-         text.includes('EnforcementMessageViewModel"') || text.includes('"enforcementMessageViewModel"'))) {
-      return safePrune(result);
+  JSON.parse = new Proxy(origParse, {
+    apply(target, thisArg, args) {
+      const result = Reflect.apply(target, thisArg, args);
+      const text = args[0];
+      if (typeof text === 'string' && text.length > 200 &&
+          (text.includes('"adPlacements"') || text.includes('"playerAds"') || text.includes('"adSlots"'))) {
+        return safePrune(result);
+      }
+      return result;
     }
-    return result;
-  };
+  });
 
-  // 3. fetch(...).then(r => r.json())
-  const origJson = Response.prototype.json;
-  Response.prototype.json = function json() {
-    return origJson.call(this).then((data) => {
-      if (/\/youtubei\/v1\/(player|next|browse|search|reel)/.test(this.url || '')) return safePrune(data);
-      return data;
+  // 3. fetch – rewrite the player response text before YouTube reads it.
+  const origFetch = window.fetch;
+  window.fetch = new Proxy(origFetch, {
+    apply(target, thisArg, args) {
+      const promise = Reflect.apply(target, thisArg, args);
+      if (off() || !PLAYER_URL.test(urlOf(args[0]))) return promise;
+      return promise.then((resp) => {
+        if (!resp || !resp.ok) return resp;
+        return resp.clone().text().then((text) => {
+          const changed = rewrite(text);
+          if (changed === text) return resp;
+          const out = new Response(changed, { status: resp.status, statusText: resp.statusText, headers: resp.headers });
+          try { Object.defineProperty(out, 'url', { value: resp.url }); } catch (_) {}
+          return out;
+        }, () => resp);
+      });
+    }
+  });
+
+  // 4. XMLHttpRequest – same for the player endpoint.
+  const XHR = XMLHttpRequest.prototype;
+  const origOpen = XHR.open;
+  XHR.open = new Proxy(origOpen, {
+    apply(target, thisArg, args) {
+      try { thisArg.__tsPlayer = PLAYER_URL.test(String(args[1])); } catch (_) {}
+      return Reflect.apply(target, thisArg, args);
+    }
+  });
+  for (const prop of ['responseText', 'response']) {
+    const desc = Object.getOwnPropertyDescriptor(XHR, prop);
+    if (!desc || !desc.get) continue;
+    Object.defineProperty(XHR, prop, {
+      configurable: true,
+      enumerable: desc.enumerable,
+      get() {
+        const value = desc.get.call(this);
+        if (!this.__tsPlayer || this.readyState !== 4 || typeof value !== 'string') return value;
+        return rewrite(value);
+      }
     });
-  };
+  }
 })();

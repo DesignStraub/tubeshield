@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0 – 2026-12-20
+- **YouTube ads are blocked properly again**, the way uBlock Origin Lite does it: `content/page.js` rewrites the player response (fetch and XHR of `/youtubei/v1/player`, the first page load and `JSON.parse`) so YouTube's player never schedules an ad. With #1 (no blocking of YouTube's own requests to Google ad hosts) this no longer triggers YouTube's ad-blocker wall.
+- The switch is now called *Block YouTube ads* and is on by default.
+- The "Skipping ad … · 16×" notice is gone. If an ad still slips through (e.g. stitched into the stream), it is skipped silently in the background.
+
 ## 1.6.1 – 2026-11-25
 - Fix (by @hzllfeu, #1): YouTube videos could sit for ~30 seconds before starting, and YouTube's ad-blocker detection could block playback. The network rules for Google ad hosts (`doubleclick.net`, `googlesyndication.com`, `imasdk.googleapis.com`, …) now skip requests that come from youtube.com itself, because YouTube's player waits when those fail. On all other sites the rules work as before.
 
