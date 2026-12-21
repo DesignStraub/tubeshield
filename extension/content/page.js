@@ -115,7 +115,23 @@
     }
   });
 
-  // 4. XMLHttpRequest – same for the player endpoint.
+  // 4. Start delay: without ads YouTube holds the video back with a 17-second
+  //    timer (a bound/native callback). Like uBO's
+  //    `nano-stb, [native code], 17000, 0.001`, shorten it to 17 ms.
+  const origSetTimeout = window.setTimeout;
+  window.setTimeout = new Proxy(origSetTimeout, {
+    apply(target, thisArg, args) {
+      try {
+        if (args[1] === 17000 && typeof args[0] === 'function' && !off() &&
+            Function.prototype.toString.call(args[0]).includes('[native code]')) {
+          args[1] = 17;
+        }
+      } catch (_) {}
+      return Reflect.apply(target, thisArg, args);
+    }
+  });
+
+  // 5. XMLHttpRequest – same for the player endpoint.
   const XHR = XMLHttpRequest.prototype;
   const origOpen = XHR.open;
   XHR.open = new Proxy(origOpen, {

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.7.1 – 2026-12-21
+- **Videos start right away again.** Without ads, YouTube holds the video back with a 17-second timer. `content/page.js` shortens that timer to 17 ms, like uBlock Origin's `nano-stb, [native code], 17000, 0.001`.
+
 ## 1.7.0 – 2026-12-20
 - **YouTube ads are blocked properly again**, the way uBlock Origin Lite does it: `content/page.js` rewrites the player response (fetch and XHR of `/youtubei/v1/player`, the first page load and `JSON.parse`) so YouTube's player never schedules an ad. With #1 (no blocking of YouTube's own requests to Google ad hosts) this no longer triggers YouTube's ad-blocker wall.
 - The switch is now called *Block YouTube ads* and is on by default.
