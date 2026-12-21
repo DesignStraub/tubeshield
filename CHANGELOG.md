@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.7.2 – 2026-12-21
+- **Videos no longer wait for the removed ad.** With SABR streaming, YouTube's server holds the video back for as long as the ad would have run. `content/page.js` now detects that stall (player buffering with nothing loaded for 1 s) and reloads the video with an extra `params` value in the player request, like uBlock Origin's quick fix (`oAEBogYBLg`, falling back to `eAFgAQ`). In tests, videos with ads started after about 4 s instead of about 15 s.
+
 ## 1.7.1 – 2026-12-21
 - **Videos start right away again.** Without ads, YouTube holds the video back with a 17-second timer. `content/page.js` shortens that timer to 17 ms, like uBlock Origin's `nano-stb, [native code], 17000, 0.001`.
 

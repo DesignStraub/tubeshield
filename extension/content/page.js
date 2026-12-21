@@ -131,6 +131,59 @@
     }
   });
 
+  // 4b. Server-side wait: with SABR streaming YouTube's server holds back the
+  //     video for as long as the removed ad would have run (the player sits
+  //     in "buffering" with nothing loaded). Like uBO, detect that stall and
+  //     reload the video with a player request that carries an extra
+  //     `params` value – YouTube then serves the video without an ad break.
+  //     If YouTube refuses one value (UNPLAYABLE), the next one is tried.
+  const VARIANTS = ['oAEBogYBLg', 'eAFgAQ'];
+  let variant = -1;            // -1: player requests unchanged
+  const origStringify = JSON.stringify;
+  JSON.stringify = new Proxy(origStringify, {
+    apply(target, thisArg, args) {
+      const o = args[0];
+      try {
+        if (variant >= 0 && !off() && o && typeof o === 'object' && o.playbackContext &&
+            o.context && o.context.client && o.context.client.clientName === 'WEB') {
+          o.params = VARIANTS[variant];
+        }
+      } catch (_) {}
+      return Reflect.apply(target, thisArg, args);
+    }
+  });
+
+  let watchedId = '', stallSince = 0, reloads = 0;
+  setInterval(() => {
+    if (off() || !location.pathname.startsWith('/watch')) return;
+    const mp = document.getElementById('movie_player');
+    if (!mp || typeof mp.getProgressState !== 'function') return;
+    try {
+      const id = (mp.getVideoData && mp.getVideoData() || {}).video_id || '';
+      if (id !== watchedId) { watchedId = id; reloads = 0; stallSince = 0; }
+      const resp = mp.getPlayerResponse && mp.getPlayerResponse();
+      const status = resp && resp.playabilityStatus && resp.playabilityStatus.status;
+      // A variant YouTube does not accept: try the next one (or none).
+      if (status === 'UNPLAYABLE' && variant >= 0 && reloads > 0 && reloads <= VARIANTS.length) {
+        variant = variant + 1 < VARIANTS.length ? variant + 1 : -1;
+        reloads++;
+        mp.loadVideoById(id, 0);
+        return;
+      }
+      const p = mp.getProgressState();
+      const stalled = p && p.duration > 0 && p.loaded === 0 && mp.getPlayerState() === 3 &&
+        !mp.classList.contains('ad-showing');
+      if (!stalled) { stallSince = 0; return; }
+      const now = performance.now();
+      if (!stallSince) { stallSince = now; return; }
+      if (now - stallSince < 1000 || reloads >= 2) return;
+      stallSince = 0;
+      reloads++;
+      if (variant < 0) variant = 0;
+      mp.loadVideoById(id, p.current || 0);
+    } catch (_) {}
+  }, 250);
+
   // 5. XMLHttpRequest – same for the player endpoint.
   const XHR = XMLHttpRequest.prototype;
   const origOpen = XHR.open;
